@@ -1382,5 +1382,20 @@ if ('serviceWorker' in navigator) {
   });
 })();
 </script>
+<script>
+// Cortes automáticos con puntuación: mientras la vigilancia esté activa,
+// la página saca un corte candidato con su reputación IA cada 5 minutos
+// según el movimiento del live, y entra solo al apartado con su aviso.
+(function(){
+  var CADA = 5*60*1000;
+  setInterval(function(){
+    var b=document.getElementById('btnWatch');
+    var activa = b && (/Detener/.test(b.textContent) || b.getAttribute('aria-pressed')==='true');
+    if (!activa) return;
+    var hot=document.getElementById('btnHot');
+    if (hot) hot.click();
+  }, CADA);
+})();
+</script>
 </body>
 </html>
