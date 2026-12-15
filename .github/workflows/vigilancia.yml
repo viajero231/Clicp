@@ -1,0 +1,37 @@
+name: Vigilancia Live Alofoke
+on:
+  schedule:
+    - cron: "*/12 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: vigilancia
+  cancel-in-progress: false
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Bajar el repositorio
+        uses: actions/checkout@v4
+      - name: Instalar herramientas de video
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install -q --upgrade yt-dlp
+      - name: Sacar corte automático con su puntuación
+        env:
+          VIDEO_ID: "Dxi1CRQMQZo"
+          SEGUNDOS: "150"
+          MIN_SCORE: "6"
+        run: |
+          python3 scripts/analizar_live.py 2>&1 | tee -a vigilancia.log
+          echo "[$(date -u +'%Y-%m-%d %H:%M UTC')] corrida terminada" >> vigilancia.log
+          tail -20 vigilancia.log
+      - name: Guardar corte y registro en el repositorio
+        run: |
+          git config user.name "vigilancia-automatica"
+          git config user.email "actions@github.com"
+          git add vigilancia.log cortes-auto.json assets/cortes/
+          git diff --cached --quiet || git commit -m "Corte automático del live con puntuación"
+          git push
