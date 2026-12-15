@@ -139,8 +139,8 @@ def main():
     salida.parent.mkdir(parents=True, exist_ok=True)
     r = run(["ffmpeg", "-y", "-v", "error", "-ss", str(ini), "-i", str(video),
              "-t", str(VENTANA), "-filter_complex",
-             "[0:v]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,gblur=sigma=24[bg];"
-             "[0:v]scale=720:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,format=yuv420p[v]",
+             "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,gblur=sigma=24[bg];"
+             "[0:v]scale=1080:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,format=yuv420p[v]",
              "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast",
              "-crf", "26", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(salida)])
     if r.returncode != 0:
