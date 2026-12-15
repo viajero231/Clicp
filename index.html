@@ -1397,5 +1397,75 @@ if ('serviceWorker' in navigator) {
   }, CADA);
 })();
 </script>
+<script>
+// Descarga compatible con móviles (iPhone y Android):
+// en el teléfono usa Compartir -> Guardar video; si no, descarga directa.
+(function(){
+  document.addEventListener('click', async function(e){
+    var a = e.target.closest && e.target.closest('a[href$=".mp4"]');
+    if (!a) return;
+    var esMovil = /iPhone|iPad|Android/i.test(navigator.userAgent);
+    if (!esMovil || !navigator.canShare) return; // en computadora, descarga normal
+    e.preventDefault();
+    try {
+      var resp = await fetch(a.href);
+      var blob = await resp.blob();
+      var nombre = a.getAttribute('download') || a.href.split('/').pop();
+      var file = new File([blob], nombre, {type:'video/mp4'});
+      if (navigator.canShare({files:[file]})) {
+        await navigator.share({files:[file], title:nombre});
+        return;
+      }
+      throw new Error('sin compartir');
+    } catch(err) {
+      if (err && err.name === 'AbortError') return;
+      window.open(a.href, '_blank'); // respaldo: abre el video y se guarda con Compartir
+    }
+  }, true);
+  // Videos en línea en el móvil, sin pantalla completa forzada
+  document.addEventListener('DOMContentLoaded', function(){
+    document.querySelectorAll('video').forEach(function(v){
+      v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','');
+    });
+  });
+})();
+</script>
+<script>
+// Descarga de los cortes que saca la IA: cada corte nuevo trae su botón
+// para bajar el script que extrae ese tramo exacto en vertical 720x1280.
+(function(){
+  function seg(card){
+    var m = card.querySelector('.cut-meta');
+    var t = m ? m.textContent : '';
+    var r = t.match(/(\d+):(\d{2})\s*→\s*(\d+):(\d{2})/);
+    if (!r) return null;
+    return {ini:(+r[1])*60+(+r[2]), fin:(+r[3])*60+(+r[4])};
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-act="download"]');
+    if (!b) return;
+    setTimeout(function(){
+      var card = b.closest('.cut'); if(!card) return;
+      var panel = card.querySelector('.download'); if(!panel) return;
+      if (panel.querySelector('.dl-ia')) return;
+      var s = seg(card); if(!s) return;
+      var nombre = 'corte-ia-' + s.ini + '-' + s.fin;
+      var bat = '@echo off\r\n' +
+        'yt-dlp --download-sections "*' + s.ini + '-' + s.fin + '" -f "bv*[height<=720]+ba/b" --merge-output-format mp4 -o "' + nombre + '-raw.mp4" "https://www.youtube.com/live/Dxi1CRQMQZo"\r\n' +
+        'ffmpeg -y -i "' + nombre + '-raw.mp4" -filter_complex "[0:v]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,boxblur=20:5[bg];[0:v]scale=720:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2" -c:a aac "' + nombre + '.mp4"\r\n' +
+        'del "' + nombre + '-raw.mp4"\r\necho Corte listo: ' + nombre + '.mp4\r\npause\r\n';
+      var div = document.createElement('div');
+      div.className = 'dl-row dl-ia';
+      var a = document.createElement('a');
+      a.className = 'btn gold dl-main';
+      a.textContent = '⬇ Descargar corte IA (script)';
+      a.download = nombre + '.bat';
+      a.href = URL.createObjectURL(new Blob([bat], {type:'application/octet-stream'}));
+      div.appendChild(a);
+      panel.appendChild(div);
+    }, 60);
+  }, true);
+})();
+</script>
 </body>
 </html>
