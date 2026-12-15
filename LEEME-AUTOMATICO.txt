@@ -27,3 +27,17 @@ yt-dlp/ffmpeg, así que el servidor solo puede vigilar y avisar,
 no cortar video. El corte de verdad lo sigue haciendo SUSANA
 cada 12 minutos y te lo manda al chat con título, hashtags y
 reputación, y se sube solo a TikTok @alofokeclips35.
+
+NUEVO — CORTE AUTOMÁTICO CON PUNTUACIÓN (GitHub)
+================================================
+El workflow .github/workflows/vigilancia.yml ahora hace el trabajo
+completo cada 12 minutos aunque cierres todo: graba un tramo del
+live, mide el movimiento de cámara y las voces, puntúa la mejor
+ventana /10 y, si llega a 6 o más, guarda el MP4 vertical en
+assets/cortes/ y lo anota en cortes-auto.json. La página lee ese
+archivo sola al abrir y cada 2 minutos, así el corte nuevo aparece
+en el apartado con su puntuación y botón de descarga sin tocar nada.
+Solo sube TODO el ZIP al repositorio (incluida la carpeta .github y
+scripts/) y activa Actions una vez. Si YouTube bloquea la grabación
+desde GitHub o el tramo sale flojo (menos de 6/10), no guarda nada
+y deja la razón en vigilancia.log.

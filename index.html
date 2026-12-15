@@ -1467,5 +1467,33 @@ if ('serviceWorker' in navigator) {
   }, true);
 })();
 </script>
+
+<script>
+// Cortes automáticos de GitHub/hosting: la página lee cortes-auto.json
+// al abrir y cada 2 minutos, y mete solos los cortes nuevos con su
+// puntuación en el apartado, sin refrescar ni tocar nada.
+(function(){
+  var vistos = {};
+  function cargar(){
+    fetch('cortes-auto.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.ok ? r.json() : []; })
+      .then(function(lista){
+        var nuevos = [];
+        (lista || []).forEach(function(c){
+          if(!c || !c.file || vistos[c.file]) return;
+          vistos[c.file] = 1;
+          c.id = Math.floor(Math.random()*1e9) + 1000;
+          c.preloaded = true; c.provisional = false; c.hot = c.score >= 8;
+          c.type = 'candidato'; c.hook = ''; c.closing = '';
+          c.source = 'automatico'; c.videoId = 'Dxi1CRQMQZo'; c.isNew = true;
+          cuts.unshift(c); nuevos.push(c);
+        });
+        if(nuevos.length){ renderCuts(); announceCuts(nuevos, 'Corte automático'); }
+      }).catch(function(){});
+  }
+  cargar();
+  setInterval(cargar, 2*60*1000);
+})();
+</script>
 </body>
 </html>
