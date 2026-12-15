@@ -91,6 +91,21 @@ def puntuar(rms, escenas):
             mejor = (ini, score, razones)
     return mejor
 
+def actividad_comentarios():
+    """Cuenta comentarios recientes del chat del live (señal de momento caliente)."""
+    import glob, json as _json
+    run(["yt-dlp", "--skip-download", "--write-subs", "--sub-langs", "live_chat",
+         "-o", str(ROOT / "_chat"), f"https://www.youtube.com/watch?v={VIDEO_ID}"])
+    total = 0
+    for f in glob.glob(str(ROOT / "_chat*.json")):
+        try:
+            datos = _json.loads(Path(f).read_text(errors="ignore"))
+            total += len(datos) if isinstance(datos, list) else 1
+        except Exception:
+            pass
+        Path(f).unlink(missing_ok=True)
+    return total
+
 def main():
     tmp = ROOT / "_tramo.mp4"
     fuente = Path(sys.argv[1]) if len(sys.argv) > 1 else None
@@ -104,6 +119,16 @@ def main():
     rms = energia_audio(video)
     escenas = cambios_escena(video)
     ini, score, razones = puntuar(rms, escenas)
+    # Comentarios: si la audiencia está comentando mucho, es momento caliente
+    if not fuente:
+        comentarios = actividad_comentarios()
+        print(f"Comentarios recientes en el chat: {comentarios}")
+        if comentarios >= 200:
+            score = min(10, score + 2)
+            razones.append(f"Chat explotando: {comentarios} comentarios recientes")
+        elif comentarios >= 60:
+            score = min(10, score + 1)
+            razones.append(f"Muchos comentarios en el chat ({comentarios})")
     print(f"Mejor ventana: segundo {ini}, puntuación {score}/10, {razones}")
     if score < MIN_SCORE:
         print(f"Debajo de {MIN_SCORE}/10: no se guarda corte flojo.")
