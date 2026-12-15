@@ -318,16 +318,6 @@
       <h2>📂 Apartado de cortes</h2>
       <button type="button" class="btn small" id="btnClear">Limpiar lista</button>
     </div>
-    <div class="dl-panel">
-      <h3>⬇ Descargar los cortes — un solo toque</h3>
-      <p>Funciona igual desde el <b>enlace público</b> en Safari o Chrome: no necesitas entrar a la app.</p>
-      <ol class="dl-steps">
-        <li><b>1</b><span>Busca el corte que quieres, aquí abajo.</span></li>
-        <li><b>2</b><span>Toca su botón dorado grande <b>«⬇ Descargar este corte»</b> y el video MP4 baja directo.</span></li>
-        <li><b>3</b><span>En iPhone, si el video se abre en pantalla, toca <b>Compartir → Guardar video</b> y queda en Fotos. O usa el botón <b>«📲 Guardar en mi teléfono»</b> de la tarjeta.</span></li>
-      </ol>
-      <button type="button" class="btn gold big" id="btnDownloadAll">⬇ Descargar los 12 cortes, uno por uno</button>
-    </div>
     <p class="sub">Cada corte en su tarjeta con su <b>reputación IA /10</b>, título y hashtags listos para copiar. Toca <b>👁 Previsualizar</b> y se reproduce ahí mismo, dentro de su tarjeta y sin salir de la página. Con el botón dorado grande <b>⬇ Descargar este corte</b> de cada tarjeta bajas el <b>video MP4</b> directo a tu teléfono, en vertical 720×1280 con su título y cartel, listo para publicar — igual desde el enlace público. Descargar siempre baja el video, nunca una ficha ni un texto. Los cortes nuevos de la vigilancia todavía no tienen MP4 guardado en la web: en esos no baja ningún archivo, solo se previsualizan hasta que el MP4 quede procesado. Viene cargado con tus cortes recientes del 14 y 15 de diciembre, ordenados de mayor a menor reputación: los de <b>8/10 o más</b> son los primeros para publicar. Los cortes nuevos de la vigilancia y el momento caliente entran solos a este mismo apartado; los marcados <span class="prov">PROVISIONAL</span> son candidatos de la vigilancia, todavía sin frase gancho.</p>
     <div class="watch-stats sum-stats">
       <div class="stat"><b id="sumTotal">0</b><span>CORTES</span></div>
@@ -872,7 +862,7 @@ $("btnClear").addEventListener("click", function(){
   renderCuts();
   toast("Lista limpia. A sacar cortes nuevos.");
 });
-$("btnDownloadAll").addEventListener("click", function(){
+var _bda=$("btnDownloadAll"); if(_bda) _bda.addEventListener("click", function(){
   var files = sortedCuts().filter(function(c){ return c.file; });
   if(!files.length){ toast("Todavía no hay cortes guardados para descargar."); return; }
   toast("⬇ Descargando " + files.length + " videos MP4, uno por uno. Si el navegador pregunta, permite varias descargas. En iPhone puede ser más fácil bajarlos de uno en uno con su botón dorado.");
@@ -1351,6 +1341,46 @@ SEED_CUTS.forEach(function(c, i){
   cuts.push(c);
 });
 renderCuts();
+</script>
+<script>
+// Vigilancia activa aunque la página no esté abierta: registra el service worker
+// y, si el navegador lo permite, sincronización periódica en segundo plano.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(async reg => {
+    try {
+      const status = await navigator.permissions.query({name:'periodic-background-sync'});
+      if (status.state === 'granted' && 'periodicSync' in reg) {
+        await reg.periodicSync.register('vigilancia-live', {minInterval: 12*60*1000});
+      }
+    } catch(e) {}
+  }).catch(()=>{});
+}
+</script>
+<script>
+// La vigilancia sigue activa aunque refresques la página:
+// guarda el estado y al cargar lo reactiva sola si estaba encendida.
+(function(){
+  var KEY='vigilancia-activa';
+  function btn(){ return document.getElementById('btnWatch'); }
+  document.addEventListener('click', function(e){
+    if (e.target && e.target.id === 'btnWatch') {
+      setTimeout(function(){
+        var b=btn(); if(!b) return;
+        var on = b.getAttribute('aria-pressed') === 'true' || /Detener/.test(b.textContent);
+        try { localStorage.setItem(KEY, on ? '1' : '0'); } catch(err){}
+      }, 50);
+    }
+  }, true);
+  window.addEventListener('load', function(){
+    var saved='0'; try { saved = localStorage.getItem(KEY) || '0'; } catch(err){}
+    if (saved === '1') {
+      setTimeout(function(){
+        var b=btn();
+        if (b && /Activar/.test(b.textContent)) b.click();
+      }, 800);
+    }
+  });
+})();
 </script>
 </body>
 </html>
