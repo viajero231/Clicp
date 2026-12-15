@@ -1495,5 +1495,214 @@ if ('serviceWorker' in navigator) {
   setInterval(cargar, 2*60*1000);
 })();
 </script>
+<style>
+#accesoPanel{position:fixed;inset:0;background:rgba(10,4,6,.92);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+#accesoPanel .caja{background:#1d0a10;border:2px solid #d4af37;border-radius:16px;padding:22px;max-width:380px;width:100%;color:#fff;font-family:inherit}
+#accesoPanel h2{margin:0 0 6px;color:#d4af37}
+#accesoPanel input,#accesoPanel select{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #555;background:#2a121a;color:#fff;box-sizing:border-box}
+#accesoPanel button{width:100%;padding:13px;margin-top:8px;border:0;border-radius:10px;background:#d4af37;color:#1d0a10;font-weight:800;cursor:pointer}
+#accesoPanel .alt{background:transparent;color:#d4af37;border:1px solid #d4af37}
+#accesoPanel .err{color:#ff8a8a;min-height:18px;font-size:14px}
+#usuarioBarra{position:fixed;top:8px;right:8px;z-index:9998;background:rgba(0,0,0,.65);color:#fff;padding:6px 10px;border-radius:999px;font-size:13px}
+#usuarioBarra button{background:#d4af37;border:0;border-radius:999px;padding:4px 10px;font-weight:700;cursor:pointer}
+</style>
+<script>
+// Acceso con registro: cada usuario entra con su correo o usuario y clave,
+// y guarda su estilo propio para los cortes (color y cartel).
+(function(){
+  var ESTILOS = {
+    vino:   {nombre:'Vino y dorado (Casa Alofoke)', acento:'#d4af37', fondo:'#3b0a16'},
+    azul:   {nombre:'Azul eléctrico', acento:'#38bdf8', fondo:'#082f49'},
+    verde:  {nombre:'Verde neón', acento:'#4ade80', fondo:'#052e16'},
+    morado: {nombre:'Morado real', acento:'#c084fc', fondo:'#2e1065'},
+    rosa:   {nombre:'Rosa glam', acento:'#f472b6', fondo:'#500724'}
+  };
+  function usuarios(){ try{return JSON.parse(localStorage.getItem('usuarios-cortes')||'{}')}catch(e){return{}} }
+  function guardar(u){ localStorage.setItem('usuarios-cortes', JSON.stringify(u)); }
+  function sesion(){ return localStorage.getItem('sesion-cortes') || ''; }
+  function aplicarEstilo(clave){
+    var e = ESTILOS[clave] || ESTILOS.vino;
+    document.documentElement.style.setProperty('--gold', e.acento);
+    document.documentElement.style.setProperty('--accent', e.acento);
+    document.body.style.background = e.fondo;
+  }
+  function barra(nombre, estilo){
+    var old=document.getElementById('usuarioBarra'); if(old) old.remove();
+    var d=document.createElement('div'); d.id='usuarioBarra';
+    d.innerHTML = '👤 ' + nombre + ' · ' + (ESTILOS[estilo]||ESTILOS.vino).nombre +
+      ' <button id="btnSalir">Salir</button>';
+    document.body.appendChild(d);
+    document.getElementById('btnSalir').onclick=function(){
+      localStorage.removeItem('sesion-cortes'); location.reload();
+    };
+  }
+  function panel(){
+    var d=document.createElement('div'); d.id='accesoPanel';
+    var opciones = Object.keys(ESTILOS).map(function(k){
+      return '<option value="'+k+'">'+ESTILOS[k].nombre+'</option>'; }).join('');
+    d.innerHTML = '<div class="caja"><h2>🔐 Acceso a Cortes Live</h2>' +
+      '<p>Entra con tu correo o usuario y tu clave. Si no tienes cuenta, regístrate y elige tu estilo de cortes.</p>' +
+      '<input id="accUsuario" placeholder="Correo o usuario" autocomplete="username">' +
+      '<input id="accClave" type="password" placeholder="Clave" autocomplete="current-password">' +
+      '<label>Tu estilo de cortes<select id="accEstilo">'+opciones+'</select></label>' +
+      '<div class="err" id="accErr"></div>' +
+      '<button id="accEntrar">Entrar</button>' +
+      '<button id="accRegistrar" class="alt">Registrarme</button></div>';
+    document.body.appendChild(d);
+    function datos(){
+      return {u:document.getElementById('accUsuario').value.trim().toLowerCase(),
+              c:document.getElementById('accClave').value,
+              e:document.getElementById('accEstilo').value};
+    }
+    function error(t){ document.getElementById('accErr').textContent=t; }
+    document.getElementById('accRegistrar').onclick=function(){
+      var x=datos(); if(!x.u||x.c.length<4) return error('Pon tu correo o usuario y una clave de 4+ caracteres.');
+      var us=usuarios(); if(us[x.u]) return error('Ese usuario ya existe, toca Entrar.');
+      us[x.u]={clave:x.c, estilo:x.e}; guardar(us);
+      localStorage.setItem('sesion-cortes', x.u); d.remove(); aplicarEstilo(x.e); barra(x.u,x.e);
+    };
+    document.getElementById('accEntrar').onclick=function(){
+      var x=datos(); var us=usuarios();
+      if(!us[x.u]) return error('No existe ese usuario. Toca Registrarme.');
+      if(us[x.u].clave!==x.c) return error('Clave incorrecta.');
+      localStorage.setItem('sesion-cortes', x.u); d.remove();
+      aplicarEstilo(us[x.u].estilo); barra(x.u, us[x.u].estilo);
+    };
+  }
+  window.addEventListener('load', function(){
+    var u=sesion(); var us=usuarios();
+    if(u && us[u]){ aplicarEstilo(us[u].estilo); barra(u, us[u].estilo); }
+    else panel();
+  });
+})();
+</script>
+<style>
+#membresiaPanel{position:fixed;inset:0;background:rgba(10,4,6,.94);z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px}
+#membresiaPanel .caja{background:#1d0a10;border:2px solid #d4af37;border-radius:16px;padding:24px;max-width:400px;width:100%;color:#fff;text-align:center}
+#membresiaPanel .precio{font-size:42px;font-weight:900;color:#d4af37;margin:8px 0}
+#membresiaPanel input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #555;background:#2a121a;color:#fff;box-sizing:border-box}
+#membresiaPanel button{width:100%;padding:13px;margin-top:8px;border:0;border-radius:10px;background:#d4af37;color:#1d0a10;font-weight:800;cursor:pointer}
+#membresiaPanel .err{color:#ff8a8a;min-height:18px;font-size:14px}
+</style>
+<script>
+// Membresía RD$1,500 mensual: sin membresía activa no se pueden crear cortes.
+(function(){
+  var PRECIO = 'RD$1,500';
+  // Código de activación que entregas al usuario cuando te paga.
+  // Cámbialo por el tuyo en esta línea:
+  var CODIGO_ACTIVACION = 'ALOFOKE1500';
+  function usuarios(){ try{return JSON.parse(localStorage.getItem('usuarios-cortes')||'{}')}catch(e){return{}} }
+  function guardar(u){ localStorage.setItem('usuarios-cortes', JSON.stringify(u)); }
+  function activa(u){
+    var us=usuarios(); if(!u||!us[u]||!us[u].membresiaHasta) return false;
+    return new Date(us[u].membresiaHasta) > new Date();
+  }
+  function bloquear(){
+    ['btnWatch','btnHot'].forEach(function(id){
+      var b=document.getElementById(id);
+      if(b){ b.disabled=true; b.style.opacity='.45'; b.title='Requiere membresía activa'; }
+    });
+  }
+  function panel(u){
+    if(document.getElementById('membresiaPanel')) return;
+    var d=document.createElement('div'); d.id='membresiaPanel';
+    d.innerHTML='<div class="caja"><h2>👑 Membresía Cortes Live</h2>' +
+      '<div class="precio">'+PRECIO+'<span style="font-size:16px"> / mes</span></div>' +
+      '<p>Con tu membresía activa puedes crear cortes automáticos con puntuación, ' +
+      'descargarlos en MP4 y usar tu estilo propio. Sin membresía no tienes permiso de crear cortes.</p>' +
+      '<p>Para pagar, escríbenos y te enviamos tu código de activación.</p>' +
+      '<input id="memCodigo" placeholder="Código de activación">' +
+      '<div class="err" id="memErr"></div>' +
+      '<button id="memActivar">Ya pagué, activar mi membresía</button></div>';
+    document.body.appendChild(d);
+    document.getElementById('memActivar').onclick=function(){
+      var cod=document.getElementById('memCodigo').value.trim().toUpperCase();
+      if(cod!==CODIGO_ACTIVACION){
+        document.getElementById('memErr').textContent='Código incorrecto. Revisa el código que te enviamos al pagar.';
+        return;
+      }
+      var us=usuarios(); var hasta=new Date(); hasta.setMonth(hasta.getMonth()+1);
+      us[u].membresiaHasta=hasta.toISOString(); guardar(us);
+      d.remove(); location.reload();
+    };
+  }
+  window.addEventListener('load', function(){
+    setTimeout(function(){
+      var u=localStorage.getItem('sesion-cortes')||'';
+      if(u && !activa(u)){ bloquear(); panel(u); }
+    }, 600);
+  });
+})();
+</script>
+<style>
+#adminPanel{position:fixed;inset:0;background:rgba(8,4,6,.96);z-index:10000;overflow:auto;padding:16px;color:#fff}
+#adminPanel .caja{max-width:760px;margin:0 auto;background:#1d0a10;border:2px solid #d4af37;border-radius:16px;padding:20px}
+#adminPanel table{width:100%;border-collapse:collapse;font-size:14px}
+#adminPanel td,#adminPanel th{border-bottom:1px solid #444;padding:8px;text-align:left;vertical-align:top}
+#adminPanel button{background:#d4af37;border:0;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;margin:2px}
+#adminPanel .rojo{background:#e11d48;color:#fff}
+#adminPanel input{padding:10px;border-radius:8px;border:1px solid #555;background:#2a121a;color:#fff;width:100%;box-sizing:border-box;margin:6px 0}
+</style>
+<script>
+// Administrador: entra con usuario "admin" y la clave de administrador
+// para administrar todos los usuarios y sus membresías.
+(function(){
+  // Clave del administrador. Cámbiala por la tuya en esta línea:
+  var CLAVE_ADMIN = 'admin1500';
+  function usuarios(){ try{return JSON.parse(localStorage.getItem('usuarios-cortes')||'{}')}catch(e){return{}} }
+  function guardar(u){ localStorage.setItem('usuarios-cortes', JSON.stringify(u)); }
+  function estado(x){
+    if(!x.membresiaHasta) return '❌ Sin membresía';
+    var f=new Date(x.membresiaHasta);
+    return f>new Date() ? '✅ Activa hasta '+f.toLocaleDateString() : '⏰ Vencida '+f.toLocaleDateString();
+  }
+  function abrir(){
+    var d=document.createElement('div'); d.id='adminPanel';
+    function pintar(){
+      var us=usuarios(); var filas=Object.keys(us).map(function(u){
+        var x=us[u];
+        return '<tr><td><b>'+u+'</b><br>Estilo: '+(x.estilo||'vino')+'</td>' +
+          '<td>'+estado(x)+'</td>' +
+          '<td>' +
+          '<button data-a="activar" data-u="'+u+'">Activar 1 mes</button>' +
+          '<button data-a="quitar" data-u="'+u+'">Quitar membresía</button>' +
+          '<button data-a="clave" data-u="'+u+'">Ver clave</button>' +
+          '<button class="rojo" data-a="borrar" data-u="'+u+'">Borrar usuario</button>' +
+          '</td></tr>';
+      }).join('') || '<tr><td colspan="3">Todavía no hay usuarios registrados.</td></tr>';
+      d.innerHTML='<div class="caja"><h2>🛠 Administrador de usuarios</h2>' +
+        '<p>Total de usuarios: <b>'+Object.keys(us).length+'</b> · Membresía RD$1,500/mes</p>' +
+        '<table><tr><th>Usuario</th><th>Membresía</th><th>Acciones</th></tr>'+filas+'</table>' +
+        '<button id="adminCerrar" style="margin-top:14px">Cerrar administrador</button></div>';
+      d.querySelectorAll('button[data-a]').forEach(function(b){
+        b.onclick=function(){
+          var u=b.getAttribute('data-u'), a=b.getAttribute('data-a'), us=usuarios();
+          if(a==='activar'){ var h=new Date(); h.setMonth(h.getMonth()+1); us[u].membresiaHasta=h.toISOString(); }
+          if(a==='quitar'){ delete us[u].membresiaHasta; }
+          if(a==='clave'){ alert('Clave de '+u+': '+us[u].clave); return; }
+          if(a==='borrar'){ if(!confirm('¿Borrar el usuario '+u+'?')) return; delete us[u]; }
+          guardar(us); pintar();
+        };
+      });
+      document.getElementById('adminCerrar').onclick=function(){ d.remove(); };
+    }
+    document.body.appendChild(d); pintar();
+  }
+  // Botón discreto para entrar como administrador
+  window.addEventListener('load', function(){
+    setTimeout(function(){
+      var b=document.createElement('button');
+      b.textContent='🛠 Admin';
+      b.style.cssText='position:fixed;bottom:10px;right:10px;z-index:9998;background:#111;color:#d4af37;border:1px solid #d4af37;border-radius:999px;padding:7px 13px;font-weight:700;cursor:pointer';
+      b.onclick=function(){
+        var c=prompt('Clave de administrador:');
+        if(c===CLAVE_ADMIN) abrir();
+        else if(c!==null) alert('Clave de administrador incorrecta.');
+      };
+      document.body.appendChild(b);
+    }, 700);
+  });
+})();
+</script>
 </body>
 </html>
