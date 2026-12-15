@@ -1,0 +1,29 @@
+TODO AUTOMÁTICO EN TU HOSTING — Cortes Live YouTube
+====================================================
+
+1) Sube TODO el contenido del ZIP a tu carpeta pública
+   (public_html o la raíz del sitio), descomprimido.
+
+2) Crea el Cron Job (esto es lo que vigila aunque cierres todo):
+   - En cPanel: Cron Jobs → cada 12 minutos → comando:
+       php /home/TU_USUARIO/public_html/vigilancia.php
+   - En otros paneles busca "Tareas programadas / Cron" y pega
+     el mismo comando cada 12 minutos.
+
+3) Abre tu dominio: la página arranca con el live adentro y la
+   vigilancia encendida sola. Al refrescar sigue activa.
+
+Qué hace solo, sin que toques nada:
+- La página: live automático, vigilancia automática al abrir,
+  aviso de corte nuevo, apartado con reputación, previsualización
+  y descarga MP4 de cada corte.
+- vigilancia.php (con el cron): revisa el live cada 12 minutos
+  en el servidor, aunque tengas todo cerrado, y deja registro
+  en vigilancia.log. Si tu hosting tiene yt-dlp y ffmpeg,
+  además guarda el tramo reciente en assets/cortes/.
+
+Límite honesto: la mayoría de hostings compartidos NO traen
+yt-dlp/ffmpeg, así que el servidor solo puede vigilar y avisar,
+no cortar video. El corte de verdad lo sigue haciendo SUSANA
+cada 12 minutos y te lo manda al chat con título, hashtags y
+reputación, y se sube solo a TikTok @alofokeclips35.
