@@ -1648,7 +1648,8 @@ if ('serviceWorker' in navigator) {
 // para administrar todos los usuarios y sus membresías.
 (function(){
   // Clave del administrador. Cámbiala por la tuya en esta línea:
-  var CLAVE_ADMIN = 'admin1500';
+  var USUARIO_ADMIN = 'suriel23';
+  var CLAVE_ADMIN = '231415';
   function usuarios(){ try{return JSON.parse(localStorage.getItem('usuarios-cortes')||'{}')}catch(e){return{}} }
   function guardar(u){ localStorage.setItem('usuarios-cortes', JSON.stringify(u)); }
   function estado(x){
@@ -1695,9 +1696,11 @@ if ('serviceWorker' in navigator) {
       b.textContent='🛠 Admin';
       b.style.cssText='position:fixed;bottom:10px;right:10px;z-index:9998;background:#111;color:#d4af37;border:1px solid #d4af37;border-radius:999px;padding:7px 13px;font-weight:700;cursor:pointer';
       b.onclick=function(){
+        var u=prompt('Usuario administrador:');
+        if(u===null) return;
         var c=prompt('Clave de administrador:');
-        if(c===CLAVE_ADMIN) abrir();
-        else if(c!==null) alert('Clave de administrador incorrecta.');
+        if(u.trim().toLowerCase()===USUARIO_ADMIN && c===CLAVE_ADMIN) abrir();
+        else if(c!==null) alert('Usuario o clave de administrador incorrectos.');
       };
       document.body.appendChild(b);
     }, 700);
