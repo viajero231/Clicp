@@ -1704,26 +1704,28 @@ window.__huella = async function(texto){
 .etiqueta-descargado{background:#16a34a;color:#fff;font-weight:800;border-radius:999px;padding:3px 10px;font-size:12px;margin-left:8px;vertical-align:middle}
 </style>
 <script>
-// Etiqueta NUEVO en cada corte: se quita sola cuando lo descargas,
-// para saber cuáles videos llegaron nuevos y cuáles ya bajaste.
+// Etiqueta NUEVO en cada corte. Al descargarlo, el corte se borra del
+// apartado y no vuelve a aparecer en este dispositivo, para que la
+// parte de los cortes se mantenga limpia solo con los pendientes.
 (function(){
   function bajados(){ try{return JSON.parse(localStorage.getItem('cortes-descargados')||'[]')}catch(e){return[]} }
   function marcar(nombre){
     var l=bajados(); if(l.indexOf(nombre)<0){ l.push(nombre); localStorage.setItem('cortes-descargados', JSON.stringify(l)); }
-    pintar();
+    // Dar tiempo a que arranque la descarga y luego borrar la tarjeta.
+    setTimeout(pintar, 900);
   }
   function pintar(){
     var l=bajados();
     document.querySelectorAll('a[href$=".mp4"]').forEach(function(a){
       var nombre=a.getAttribute('download')||a.href.split('/').pop();
-      var tarjeta=a.closest('article, .cut, li, div');
+      var tarjeta=a.closest('article, .cut, li');
       if(!tarjeta) return;
+      if(l.indexOf(nombre)>=0){ tarjeta.remove(); return; }
       var titulo=tarjeta.querySelector('.cut-title, h3, h4, b')||tarjeta;
       var vieja=titulo.querySelector('.etiqueta-nuevo,.etiqueta-descargado');
       if(vieja) vieja.remove();
       var e=document.createElement('span');
-      if(l.indexOf(nombre)>=0){ e.className='etiqueta-descargado'; e.textContent='✅ DESCARGADO'; }
-      else { e.className='etiqueta-nuevo'; e.textContent='🆕 NUEVO'; }
+      e.className='etiqueta-nuevo'; e.textContent='🆕 NUEVO';
       titulo.appendChild(e);
     });
   }
