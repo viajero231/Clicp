@@ -320,11 +320,12 @@
     </div>
     <p class="sub">Cada corte en su tarjeta con su <b>reputación IA /10</b>, título y hashtags listos para copiar. Toca <b>👁 Previsualizar</b> y se reproduce ahí mismo, dentro de su tarjeta y sin salir de la página. Con el botón dorado grande <b>⬇ Descargar este corte</b> de cada tarjeta bajas el <b>video MP4</b> directo a tu teléfono, en vertical 720×1280 con su título y cartel, listo para publicar — igual desde el enlace público. Descargar siempre baja el video, nunca una ficha ni un texto. Los cortes nuevos de la vigilancia todavía no tienen MP4 guardado en la web: en esos no baja ningún archivo, solo se previsualizan hasta que el MP4 quede procesado. Viene cargado con tus cortes recientes del 14 y 15 de diciembre, ordenados de mayor a menor reputación: los de <b>8/10 o más</b> son los primeros para publicar. Los cortes nuevos de la vigilancia y el momento caliente entran solos a este mismo apartado; los marcados <span class="prov">PROVISIONAL</span> son candidatos de la vigilancia, todavía sin frase gancho.</p>
     <div class="watch-stats sum-stats">
-      <div class="stat"><b id="sumTotal">0</b><span>CORTES</span></div>
+      <div class="stat"><b id="sumTotal">0</b><span>CORTES PENDIENTES</span></div>
       <div class="stat"><b id="sumBest">—</b><span>MEJOR REPUTACIÓN</span></div>
       <div class="stat"><b id="sumAvg">—</b><span>PROMEDIO</span></div>
       <div class="stat"><b id="sumHot">0</b><span>DE 8/10 O MÁS</span></div>
     </div>
+    <p class="sub" id="pendText" style="font-weight:800">🆕 0 cortes pendientes por descargar</p>
     <div class="filters" role="group" aria-label="Filtrar cortes">
       <button type="button" class="btn small" data-filter="all" aria-pressed="true">Todos</button>
       <button type="button" class="btn small" data-filter="8" aria-pressed="false">🔥 8/10 o más</button>
@@ -371,6 +372,54 @@ var cuts = [], cutSeq = 0, filterMode = "all", previewId = null, downloadId = nu
 var watch = { on:false, timer:null, nextIn:0, checks:0, wakeLock:null, lastEnd:-999 };
 var alerts = { on:true, sound:true, unread:0, ctx:null, batch:[], test:false,
   titleTimer:null, originalTitle:document.title };
+/* ===== cortes descargados: borrado persistente y conteo real =====
+   Al descargar (o Borrar) un corte, queda marcado en este dispositivo
+   (localStorage + cookie de respaldo con huellas cortas) y sale del
+   apartado para siempre: no reaparece al entrar y el conteo baja. */
+function huellaCorte(nombre){
+  var h = 5381, i;
+  for(i = 0; i < nombre.length; i++) h = ((h << 5) + h + nombre.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function listaDescargados(){
+  var lista = [];
+  try{ lista = JSON.parse(localStorage.getItem("cortes-descargados") || "[]"); }catch(e){}
+  if(!Array.isArray(lista)) lista = [];
+  return lista;
+}
+function huellasCookie(){
+  var m = document.cookie.match(/(?:^|; )cortes-descargados=([^;]*)/);
+  if(!m) return [];
+  try{ return decodeURIComponent(m[1]).split(",").filter(Boolean); }catch(e){ return []; }
+}
+function esDescargado(file){
+  if(!file) return false;
+  if(listaDescargados().indexOf(file) >= 0) return true;
+  return huellasCookie().indexOf(huellaCorte(file)) >= 0;
+}
+function guardarDescargado(file){
+  var lista = listaDescargados();
+  if(lista.indexOf(file) < 0) lista.push(file);
+  try{ localStorage.setItem("cortes-descargados", JSON.stringify(lista)); }catch(e){}
+  var huellas = huellasCookie(), h = huellaCorte(file);
+  if(huellas.indexOf(h) < 0) huellas.push(h);
+  try{
+    document.cookie = "cortes-descargados=" + encodeURIComponent(huellas.join(",")) +
+      "; max-age=" + (60*60*24*365) + "; path=/; SameSite=Lax";
+  }catch(e){}
+}
+function quitarDescargados(){
+  cuts = cuts.filter(function(c){ return !esDescargado(c.file); });
+  if(alerts && alerts.batch) alerts.batch = alerts.batch.filter(function(c){ return !esDescargado(c.file); });
+}
+function marcarDescargado(file, inmediato){
+  if(!file) return;
+  guardarDescargado(file);
+  var quitar = function(){ quitarDescargados(); renderCuts(); };
+  if(inmediato) quitar();
+  else setTimeout(quitar, 900); /* tiempo a que arranque la descarga */
+}
+
 
 /* ================= utilidades ================= */
 function toast(msg){
@@ -682,6 +731,7 @@ function downloadMp4(c, btn){
   a.href = "assets/cortes/" + c.file;
   a.download = c.file;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  marcarDescargado(c.file);
   toast("⬇ Bajando el video MP4… Si se abre en pantalla, toca Compartir → Guardar video.");
 }
 function shareCut(c, btn){
@@ -698,6 +748,7 @@ function shareCut(c, btn){
     restore();
     if(navigator.canShare && navigator.canShare({files:[file]}) && navigator.share){
       return navigator.share({files:[file], title:c.title}).then(function(){
+        marcarDescargado(c.file);
         toast("✅ Listo. Si elegiste «Guardar video», ya está en tu teléfono.");
       }).catch(function(err){
         if(err && err.name === "AbortError") return;
@@ -732,7 +783,12 @@ function verdict(s){
   return s >= 8 ? "🔥 Publicar primero" : (s >= 6 ? "Vale la pena publicarlo" : "Reserva, solo si falta contenido");
 }
 function renderCuts(){
+  quitarDescargados();
   var list = $("cutList");
+  var pend = $("pendText");
+  if(pend) pend.textContent = cuts.length
+    ? "🆕 " + cuts.length + (cuts.length === 1 ? " corte pendiente" : " cortes pendientes") + " por descargar"
+    : "✅ No tienes cortes pendientes. Los nuevos aparecerán aquí solos.";
   $("statCuts").textContent = cuts.filter(function(c){ return !c.preloaded; }).length;
   $("sumTotal").textContent = cuts.length;
   $("sumBest").textContent = cuts.length ? Math.max.apply(null, cuts.map(function(c){ return c.score; })) + "/10" : "—";
@@ -746,7 +802,7 @@ function renderCuts(){
     return true;
   });
   if(!cuts.length){
-    list.innerHTML = '<div class="empty"><b>Todavía no hay cortes</b>Activa la vigilancia o toca «Momento caliente» cuando pase algo fuerte, y el corte aparece aquí con su reputación.</div>';
+    list.innerHTML = '<div class="empty"><b>✅ Sin cortes pendientes</b>Ya descargaste todo lo que había. Cuando salga un corte nuevo, aparecerá aquí solo.</div>';
     return;
   }
   if(!shown.length){
@@ -851,12 +907,20 @@ $("cutList").addEventListener("click", function(ev){
     if(previewId === c.id) previewId = null;
     if(downloadId === c.id) downloadId = null;
     if(c.isNew){ alerts.unread = Math.max(0, alerts.unread - 1); updateNewBadge(); }
+    if(c.file) guardarDescargado(c.file);
     cuts = cuts.filter(function(x){ return x.id !== c.id; });
-    renderCuts(); toast("Corte borrado de la lista.");
+    renderCuts(); toast("Corte borrado. No volverá a aparecer.");
   }
+});
+document.addEventListener("click", function(ev){
+  var a = ev.target.closest && ev.target.closest("a.dl-main[href$='.mp4']");
+  if(!a) return;
+  var nombre = a.getAttribute("download") || a.href.split("/").pop();
+  marcarDescargado(nombre);
 });
 $("btnClear").addEventListener("click", function(){
   if(!cuts.length){ toast("La lista ya está vacía."); return; }
+  cuts.forEach(function(c){ if(c.file) guardarDescargado(c.file); });
   cuts = []; previewId = null; downloadId = null; alerts.unread = 0; alerts.batch = [];
   $("alertBanner").hidden = true; stopFlashTitle(); updateNewBadge();
   renderCuts();
@@ -1466,6 +1530,7 @@ if ('serviceWorker' in navigator) {
         var nuevos = [];
         (lista || []).forEach(function(c){
           if(!c || !c.file || vistos[c.file]) return;
+          if(typeof esDescargado === 'function' && esDescargado(c.file)){ vistos[c.file] = 1; return; }
           vistos[c.file] = 1;
           c.id = Math.floor(Math.random()*1e9) + 1000;
           c.preloaded = true; c.provisional = false; c.hot = c.score >= 8;
@@ -1704,42 +1769,20 @@ window.__huella = async function(texto){
 .etiqueta-descargado{background:#16a34a;color:#fff;font-weight:800;border-radius:999px;padding:3px 10px;font-size:12px;margin-left:8px;vertical-align:middle}
 </style>
 <script>
-// Etiqueta NUEVO en cada corte. Al descargarlo, el corte se borra del
-// apartado y no vuelve a aparecer en este dispositivo, para que la
-// parte de los cortes se mantenga limpia solo con los pendientes.
+// Etiqueta NUEVO en cada tarjeta pendiente. El borrado al descargar y
+// el conteo viven en la lógica principal (marcarDescargado/renderCuts):
+// este script solo pone la etiqueta, no quita tarjetas del DOM.
 (function(){
-  function bajados(){ try{return JSON.parse(localStorage.getItem('cortes-descargados')||'[]')}catch(e){return[]} }
-  function marcar(nombre){
-    var l=bajados(); if(l.indexOf(nombre)<0){ l.push(nombre); localStorage.setItem('cortes-descargados', JSON.stringify(l)); }
-    // Dar tiempo a que arranque la descarga y luego borrar la tarjeta.
-    setTimeout(pintar, 900);
-  }
   function pintar(){
-    var l=bajados();
-    document.querySelectorAll('a[href$=".mp4"]').forEach(function(a){
-      var nombre=a.getAttribute('download')||a.href.split('/').pop();
-      var tarjeta=a.closest('article, .cut, li');
-      if(!tarjeta) return;
-      if(l.indexOf(nombre)>=0){ tarjeta.remove(); return; }
-      var titulo=tarjeta.querySelector('.cut-title, h3, h4, b')||tarjeta;
-      var vieja=titulo.querySelector('.etiqueta-nuevo,.etiqueta-descargado');
-      if(vieja) vieja.remove();
-      var e=document.createElement('span');
-      e.className='etiqueta-nuevo'; e.textContent='🆕 NUEVO';
+    document.querySelectorAll('.cut').forEach(function(tarjeta){
+      var titulo = tarjeta.querySelector('.cut-title');
+      if(!titulo || titulo.querySelector('.etiqueta-nuevo')) return;
+      var e = document.createElement('span');
+      e.className = 'etiqueta-nuevo'; e.textContent = '🆕 NUEVO';
       titulo.appendChild(e);
     });
   }
-  document.addEventListener('click', function(e){
-    var a=e.target.closest && e.target.closest('a[href$=".mp4"]');
-    if(a) marcar(a.getAttribute('download')||a.href.split('/').pop());
-    var b=e.target.closest && e.target.closest('[data-act="share-mp4"]');
-    if(b){
-      var tarjeta=b.closest('article, .cut');
-      var enlace=tarjeta && tarjeta.querySelector('a[href$=".mp4"]');
-      if(enlace) marcar(enlace.getAttribute('download')||enlace.href.split('/').pop());
-    }
-  }, true);
-  window.addEventListener('load', function(){ pintar(); setInterval(pintar, 5000); });
+  window.addEventListener('load', function(){ pintar(); setInterval(pintar, 3000); });
 })();
 </script>
 <script>
@@ -1761,6 +1804,7 @@ window.__huella = async function(texto){
       var a=document.createElement('a');
       a.href='assets/cortes/'+file; a.download=file;
       document.body.appendChild(a); a.click(); a.remove();
+      if(window.marcarDescargado) marcarDescargado(file);
       return true;
     }
     alert('Este corte nuevo todavía se está procesando. En cuanto el MP4 quede guardado en la carpeta de cortes, aparecerá aquí para descargar.');
