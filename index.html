@@ -812,9 +812,9 @@ function renderCuts(){
   list.innerHTML = '<div class="cut-grid">' + shown.map(function(c){
     var info = TYPE_INFO[c.type] || TYPE_INFO.conversacion;
     var meta = c.preloaded
-      ? esc(c.dateLabel) + (c.dur ? ' · ' + Math.round(c.dur) + 's' : '') + ' · ' + esc(c.tipoLabel || info.label) +
+      ? esc(c.dateLabel) + (c.horaLabel ? ' · 🕐 ' + esc(c.horaLabel) : '') + (c.dur ? ' · ' + Math.round(c.dur) + 's' : '') + ' · ' + esc(c.tipoLabel || info.label) +
         (c.lugar ? ' · ' + esc(c.lugar) : '') + (c.people ? ' · ' + esc(c.people) : '')
-      : fmt(c.start) + ' → ' + fmt(c.end) + ' · ' + Math.max(0, Math.round(c.end - c.start)) + 's · ' + esc(info.label) +
+      : (c.createdAt ? '🕐 ' + new Date(c.createdAt).toLocaleTimeString('es-DO', {hour:'numeric', minute:'2-digit', timeZone:'America/Santo_Domingo'}) + ' · ' : '') + fmt(c.start) + ' → ' + fmt(c.end) + ' · ' + Math.max(0, Math.round(c.end - c.start)) + 's · ' + esc(info.label) +
         (c.people ? ' · ' + esc(c.people) : '') + (c.hot ? ' · 🔥 caliente' : '');
     return '<article class="cut' + (c.isNew ? ' is-new' : '') + '" data-id="' + c.id + '">' +
       '<div class="cut-top">' +
