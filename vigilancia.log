@@ -99,3 +99,9 @@ ERROR: [youtube] Dxi1CRQMQZo: Sign in to confirm you’re not a bot. This helps 
 
 Sin tramo: live apagado o YouTube bloqueó la grabación.
 [2026-12-21 01:35 UTC] corrida terminada
+yt-dlp no entregó stream: has been deprecated, and some formats may be missing. See  https://github.com/yt-dlp/yt-dlp/wiki/EJS  for details on installing one
+WARNING: [youtube] Dxi1CRQMQZo: Unable to download API page: HTTP Error 403: Forbidden (caused by <HTTPError 403: Forbidden>)
+ERROR: [youtube] Dxi1CRQMQZo: Failed to extract any player response; please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using  yt-dlp -U
+
+Sin tramo: live apagado o YouTube bloqueó la grabación.
+[2026-12-21 17:50 UTC] corrida terminada
